@@ -579,10 +579,10 @@ BO_ 606 SPEED_TBD: 8 XXX
  SG_ NEW_SIGNAL_1 : 23|12@0- (1,0) [0|65535] "" XXX
 
 BO_ 552 GEAR: 8 XXX
- SG_ NEW_SIGNAL_3 : 11|1@0+ (1,0) [0|1] "" XXX
+ SG_ TC_LOCKUP_MAYBE : 11|1@0+ (1,0) [0|1] "" XXX
  SG_ NEW_SIGNAL_5 : 26|3@0+ (1,0) [0|255] "" XXX
  SG_ NEW_SIGNAL_6 : 31|5@0+ (1,0) [0|31] "" XXX
- SG_ NEW_SIGNAL_7 : 39|1@0+ (1,0) [0|255] "" XXX
+ SG_ SHIFT_EVENT_MAYBE : 39|1@0+ (1,0) [0|255] "" XXX
  SG_ GEAR_CURRENT : 7|4@0+ (1,0) [0|15] "" XXX
  SG_ GEAR : 2|3@0+ (1,0) [0|7] "" XXX
  SG_ GEAR_TARGET : 36|4@0+ (1,0) [0|15] "" XXX
@@ -931,15 +931,15 @@ CM_ SG_ 552 GEAR_CURRENT "";
 CM_ SG_ 552 GEAR "0 Shifting, 1 P, 2 R, 3 N, 4 D";
 CM_ SG_ 552 GEAR_TARGET "0 P, 14 R, 1 though 6 D for speeds, 15 Shift";
 CM_ SG_ 1143 REAR_CT_ALERT "Rear Cross Traffic Alert";
-CM_ SG_ 540 LDW_STATUS_LAMP "KCD Warn_LDW_Status_Lamp. 2014 Mazda3: 2 early in a drive, 1 after; mazda_2017 read bits 0-1 as MSG_1 / MSG_1_INV";
-CM_ SG_ 540 ACC_STATUS_LAMP "KCD Warn_ACC_Status_Lamp. 2014 Mazda3: 0 off or standing by, 1 engaged, 4 after the CCM shut down";
+CM_ SG_ 540 LDW_STATUS_LAMP "KCD Warn_LDW_Status_Lamp. 2014 Mazda3: 1 while moving, 2 at a standstill; mazda_2017 read bits 0-1 as MSG_1 / MSG_1_INV";
+CM_ SG_ 540 ACC_STATUS_LAMP "KCD Warn_ACC_Status_Lamp. 2014 Mazda3: 0 with main off or standing by, 1 engaged, 4 after the CCM shut down";
 CM_ SG_ 540 CRZ_ACTIVE "Alias: bit 3, the low bit of ACC_STATUS_LAMP. Set only at ACC_STATUS_LAMP 1 in the 2014 logs";
-CM_ SG_ 540 LDW_STATUS "KCD Warn_LDW_Status (marked verified). Complements LDW_STATUS_LAMP in the 2014 logs";
+CM_ SG_ 540 LDW_STATUS "KCD Warn_LDW_Status (marked verified). 2014 Mazda3: 2 while moving, 1 at a standstill";
 CM_ SG_ 540 HBC_STATUS_LAMP "KCD Warn_HBC_Status_Lamp (marked verified): high beam control lamp";
-CM_ SG_ 540 DRSS_DISTANCE "KCD Warn_DRSS_Distance. 2014 Mazda3: 3 in normal driving, 1 after the CCM shut down";
-CM_ SG_ 540 CRZ_AVAILABLE "Alias: bit 17, the high bit of DRSS_DISTANCE. Not yet observed with cruise main switched off";
-CM_ SG_ 540 DISTANCE_SETTING "KCD Warn_Distance_SW_Status. Radar distance 0: disabled, 1: 4 bars, 2: 3 bars, 3: 2 bars, 4: 1 bar";
-CM_ SG_ 540 POPUP_DISPLAY_REQUEST "KCD Warn_PopUp_Display_Request. Short bursts while engaged, likely the gap popup";
+CM_ SG_ 540 DRSS_DISTANCE "KCD Warn_DRSS_Distance. 2014 Mazda3: 3 with cruise main on, 1 with main off or after the CCM shut down";
+CM_ SG_ 540 CRZ_AVAILABLE "Alias: bit 17, the high bit of DRSS_DISTANCE. Verified on the 2014 Mazda3: 1 with cruise main on, 0 with main off";
+CM_ SG_ 540 DISTANCE_SETTING "KCD Warn_Distance_SW_Status. Radar distance 0: disabled (main off on the 2014 Mazda3), 1: 4 bars, 2: 3 bars, 3: 2 bars, 4: 1 bar";
+CM_ SG_ 540 POPUP_DISPLAY_REQUEST "KCD Warn_PopUp_Display_Request. 2014 Mazda3: set once cruise main is switched on, and in short bursts while engaged";
 CM_ SG_ 540 RADAR_HAS_LEAD "KCD Warn_Leading_Vehicle_Display";
 CM_ SG_ 540 RADAR_LEAD_RELATIVE_DISTANCE "KCD Warn_DRSS_status";
 CM_ SG_ 540 CCM_DEACTIVATED "KCD Warn_CCM_Deactivated. Set only after the 2026-11-17 17:55 cruise fault";
@@ -972,10 +972,12 @@ CM_ SG_ 1244 SAVED_FUEL_BY_IELOOP "KCD SvdFuelByIEL_D_Actl: 0 until regen, then 
 CM_ SG_ 1244 REGEN_GEN_POWER "KCD RgnGrtPwr_IEL_D_Actl: 0 until regen, then about 1300-2700. Verified to move with regen on the 2014 Mazda3";
 CM_ SG_ 1244 IELOOP_POWER_CONSUMPTION "KCD PwrCons_IEL_D_Actl: about 410-560 in the 2014 logs, units unknown";
 CM_ SG_ 138 CHARGE_WARNING "KCD ChargeWarning_B_Rq. The message is 100 Hz with far more content than this one bit, still undecoded";
-CM_ SG_ 552 GEAR_CURRENT "KCD TransmDesiredGearPosition: the gear engaged, 1-6. Verified on the 2014 Mazda3 (1-5 seen, steps with each shift)";
-CM_ SG_ 552 GEAR_TARGET "KCD gearPos_D_Trg: 0 P, 14 R, 1 though 6 D for speeds, 15 Shift. Leads GEAR_CURRENT by about 0.5 s";
-CM_ SG_ 552 MANUAL_MODE "KCD OD_Hold_Sport: set in manual shift mode. Not yet observed in manual on the 2014 Mazda3";
-CM_ SG_ 552 GEAR_TELLTALE_FLASH "KCD gearTelltaleFlash: set when not in manual mode (1 throughout the 2014 logs)";
+CM_ SG_ 552 GEAR_CURRENT "KCD TransmDesiredGearPosition: the gear engaged, 1-6. Verified on the 2014 Mazda3 in D and M (1-6 seen). 1 in R, 0 in P and N";
+CM_ SG_ 552 GEAR_TARGET "KCD gearPos_D_Trg: 0 P/N, 14 R, 1 through 6 in D or M, 15 while the lever moves. Verified on the 2014 Mazda3; leads GEAR_CURRENT by about 0.5 s on upshifts";
+CM_ SG_ 552 MANUAL_MODE "KCD OD_Hold_Sport: set in manual shift mode. Verified on the 2014 Mazda3: 1 in M, 0 in D, P, R and N; GEAR stays D in M";
+CM_ SG_ 552 SHIFT_EVENT_MAYBE "2014 Mazda3: a 0.2-0.7 s pulse just after most gear changes. Unverified meaning";
+CM_ SG_ 552 TC_LOCKUP_MAYBE "2014 Mazda3: set while cruising, clear below about 20 kph and around shifts. Unverified meaning";
+CM_ SG_ 552 GEAR_TELLTALE_FLASH "KCD gearTelltaleFlash. 2014 Mazda3: the inverse of MANUAL_MODE (0 in M, 1 otherwise)";
 CM_ SG_ 577 LKAS_EFFECTIVE "10 bits x4 (zoompilot). Bits 44-45 were always 0 in the 2014 logs, so the old 12-bit decode reads the same";
 CM_ SG_ 577 LKAS_FAULT "EPS LKAS fault (zoompilot): the camera latches ERR_BIT_1 about 5 s after it";
 CM_ SG_ 576 STEER_TORQUE_MOTOR "16 bits x0.05 (zoompilot): bit 63 is the LSB, toggling ~47 % in the 2014 logs";
