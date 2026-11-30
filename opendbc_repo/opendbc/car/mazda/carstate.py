@@ -1,3 +1,5 @@
+from typing import NamedTuple
+
 from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
@@ -26,6 +28,43 @@ class DashboardCameraParser(CANParser):
     return result
 
 
+IELOOP_MESSAGES = {0x20A: "REGEN_CONTROL", 0x4DB: "IDM_DISP_DATA2"}
+
+
+class IeloopReading(NamedTuple):
+  charge_percent: int
+  charge_level: int
+  regen: bool
+  regen_level: int
+  stamp_ns: int  # boot-clock time of the older of the two source frames
+
+
+class IeloopParser(CANParser):
+  """The powertrain bus plus i-ELOOP display data in an unmonitored parser: a car without the capacitor, or a
+  dropped frame, can never make the car's CAN invalid."""
+  def __init__(self, dbc_name):
+    super().__init__(dbc_name, [], 0)
+    self.ieloop_parser = CANParser(dbc_name, [(name, float('nan')) for name in IELOOP_MESSAGES.values()], 0)
+
+  def update(self, strings, sendcan=False):
+    packets = strings
+    if packets and not isinstance(packets[0], list | tuple):
+      packets = [packets]
+    result = super().update(packets, sendcan)
+    admitted = [(stamp, [(address, data, bus) for address, data, bus in frames
+                         if address in IELOOP_MESSAGES and bus == 0 and len(data) == 8]) for stamp, frames in packets]
+    self.ieloop_parser.update(admitted, sendcan)
+    return result
+
+  def reading(self) -> IeloopReading | None:
+    control, display = (self.ieloop_parser.vl[name] for name in IELOOP_MESSAGES.values())
+    stamps = (self.ieloop_parser.ts_nanos["REGEN_CONTROL"]["CAP_SOC"], self.ieloop_parser.ts_nanos["IDM_DISP_DATA2"]["CAP_CHARGE_LEVEL"])
+    if min(stamps) <= 0:
+      return None
+    return IeloopReading(int(control["CAP_SOC"]), int(display["CAP_CHARGE_LEVEL"]), control["REGEN_CTRL_STATUS"] == 2,
+                         int(display["REGEN_POWER_LEVEL"]), min(stamps))
+
+
 class CarState(CarStateBase):
   def __init__(self, CP):
     super().__init__(CP)
@@ -48,6 +87,7 @@ class CarState(CarStateBase):
     self.dashboard_stop_sign = None
     self.gear_number = 0
     self.manual_mode = False
+    self.ieloop: IeloopReading | None = None
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -163,12 +203,16 @@ class CarState(CarStateBase):
       if stamp > 0:
         self.dashboard_stop_sign = (dashboard.vl["CAM_TRAFFIC_SIGNS"]["STOP_SIGN"] == 9, stamp)
 
+    self.ieloop = cp.reading() if isinstance(cp, IeloopParser) else None
+
     return ret
 
   @staticmethod
   def get_can_parsers(CP):
+    dbc = DBC[CP.carFingerprint][Bus.pt]
     return {
-      Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], [], 0),
+      # Only mazda_2014 describes the i-ELOOP messages
+      Bus.pt: IeloopParser(dbc) if dbc == "mazda_2014" else CANParser(dbc, [], 0),
       Bus.cam: (DashboardCameraParser(DBC[CP.carFingerprint][Bus.pt])
                 if CP.brand == 'mazda' and CP.carFingerprint in DASHBOARD_CARS and
                 int(CP.flags) == int(MazdaFlags.GEN1) and not CP.notCar

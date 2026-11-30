@@ -114,6 +114,7 @@ def test_renderer_dispatches_each_widget_in_saved_order(profile, viewport):
                              'RAIL_WIDGETS': RAIL_WIDGETS, 'STOPPED_TIMER_WIDGET': STOPPED_TIMER_WIDGET,
                              'render_rear_fog': lambda *args: seen.append('rear_fog'),
                              'GEAR_WIDGET': 'gear', 'render_gear': lambda *args: seen.append('gear'),
+                             'IELOOP_WIDGET': 'ieloop',
                'manual_slc_confirmation': lambda profile, state: False, 'AlertSize': NS(NONE='none', FULL='full'), 'CameraViewChoice': NS(NONE='none'),
                'rl': NS(Rectangle=lambda x, y, width, height: NS(x=x, y=y, width=width, height=height))}
   exec(compile(ast.Module(body=[method], type_ignores=[]), str(source), 'exec'), namespace)
@@ -127,6 +128,7 @@ def test_renderer_dispatches_each_widget_in_saved_order(profile, viewport):
   view._clock = lambda *args: seen.append(CLOCK_WIDGET)
   view._weather = lambda *args: seen.append('weather')
   view._stopped_timer = lambda *args: seen.append(STOPPED_TIMER_WIDGET)
+  view.ieloop = NS(render=lambda *args: seen.append('ieloop'))
   for attr, key in [('unified_speed', 'cruise_limits'), ('current_speed', 'current_speed'), ('cem_gauge', 'cem_gauge'),
                     ('steering_wheel', 'steering_wheel'), ('torque_bar', 'torque_bar')]:
     setattr(view, attr, NS(render=lambda *args, key=key: seen.append(key)))

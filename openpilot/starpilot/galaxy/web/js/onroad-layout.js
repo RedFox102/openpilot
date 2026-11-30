@@ -219,6 +219,21 @@ export const LayoutWidgetPreview = {
         <text :x="widget.height" :y="widget.height * .55" :font-size="profile === 'large' ? 44 : 24" font-weight="600">70°F</text>
         <text :x="widget.height" :y="widget.height * .88" :font-size="profile === 'large' ? 16 : 8" fill="#c7aef7">Open-Meteo</text>
       </g>
+      <g v-else-if="widget.kind === 'ieloop'">
+        <rect x="1" y="1" :width="widget.width - 2" :height="widget.height - 2" :rx="widget.height * .1"
+          :fill="palette.cardFill" :stroke="palette.cardBorder" />
+        <text :x="widget.width * .05" :y="widget.height * .14" :font-size="widget.height * .094" font-weight="700" font-style="italic">i-ELOOP</text>
+        <text :x="widget.width * .05" :y="widget.height * .32" :font-size="widget.height * .14" font-weight="700">78%</text>
+        <text :x="widget.width * .95" :y="widget.height * .17" text-anchor="end" :font-size="widget.height * .125" font-weight="700" fill="#b5d4f4">Regen</text>
+        <rect v-for="i in 6" :key="i" :x="widget.width * .39" :y="widget.height * (.06 + (6 - i) * .1 + .01)" :width="widget.width * .22"
+          :height="widget.height * .08" rx="3" :fill="i <= 4 ? '#b5d4f4' : '#ffffff24'" />
+        <line :x1="widget.width * .1" :y1="widget.height * .85" :x2="widget.width * .9" :y2="widget.height * .85" stroke="#b5d4f4"
+          stroke-opacity=".4" :stroke-width="widget.height * .03" />
+        <rect v-for="x in [.09, .91]" :key="x" :x="widget.width * x - widget.height * .041" :y="widget.height * .745"
+          :width="widget.height * .082" :height="widget.height * .21" :rx="widget.height * .035" fill="#85b7eb55" stroke="#b5d4f4" />
+        <rect :x="widget.width * .5 - widget.height * .08" :y="widget.height * .79" :width="widget.height * .16"
+          :height="widget.height * .12" rx="3" fill="#85b7eb55" stroke="#b5d4f4" />
+      </g>
       <g v-else-if="widget.kind === 'gear'">
         <rect x="1" y="1" :width="widget.width - 2" :height="widget.height - 2" :rx="widget.height * .2"
           :fill="palette.cardFill" :stroke="palette.cardBorder" />

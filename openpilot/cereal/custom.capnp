@@ -224,6 +224,12 @@ struct StarPilotCarState @0xf35cc4560bbf6ec2 {
   toyotaCruise @38 :ToyotaCruise;
   gearNumber @40 :UInt8;  # engaged gear for display (1-6); 0 = unknown or not published
   manualMode @41 :Bool;  # transmission in manual shift mode; carState.gearShifter stays drive
+  # Mazda i-ELOOP capacitor, display only. ieloopAvailable is false when the car has none or its data is stale.
+  ieloopAvailable @42 :Bool;
+  ieloopChargePercent @43 :UInt8;  # capacitor state of charge; idles near 37-40 %
+  ieloopChargeLevel @44 :UInt8;  # the car's own 0-6 charge bar
+  ieloopRegen @45 :Bool;  # regenerating into the capacitor
+  ieloopRegenLevel @46 :UInt8;  # the car's regen strength (0, 6, 8 or 10 seen)
 
   struct ToyotaCruise {
     version @0 :UInt16;

@@ -18,7 +18,39 @@ def compose(cp, parsed, state, message, *, car_state_stamp):
   if not capable(cp):
     return message
   message = write_stop_sign(parsed, state, message, car_state_stamp=car_state_stamp)
-  return write_gear(parsed, state, message)
+  message = write_gear(parsed, state, message)
+  return write_ieloop(parsed, state, message, car_state_stamp=car_state_stamp)
+
+
+# 0x4DB arrives at 10 Hz (gaps up to ~110 ms); 0x20A at ~67 Hz.
+IELOOP_MAX_AGE_NS = 300_000_000
+
+
+def _fresh(observed_boot_ns: int, car_state_stamp: int, max_age_ns: int) -> bool:
+  """Whether a boot-clock CAN stamp is recent relative to this monotonic carState stamp."""
+  before = time.monotonic_ns()
+  boot = time.clock_gettime_ns(getattr(time, 'CLOCK_BOOTTIME', time.CLOCK_MONOTONIC))
+  after = time.monotonic_ns()
+  if not 0 <= after - before <= 1_000_000:
+    return False
+  age = boot - observed_boot_ns
+  return 0 <= age <= max_age_ns and 0 < before - age <= car_state_stamp
+
+
+def write_ieloop(parsed, state, message, *, car_state_stamp):
+  """Display-only i-ELOOP capacitor readout; a car without one, or stale data, publishes unavailable."""
+  sp = message.starpilotCarState
+  sp.ieloopAvailable, sp.ieloopChargePercent, sp.ieloopChargeLevel, sp.ieloopRegen, sp.ieloopRegenLevel = False, 0, 0, False, 0
+  reading = getattr(parsed, 'ieloop', None)
+  if (reading is None or not state.canValid or state.canTimeout or type(reading.stamp_ns) is not int or
+      not _fresh(reading.stamp_ns, car_state_stamp, IELOOP_MAX_AGE_NS)):
+    return message
+  if not (0 <= reading.charge_percent <= 100 and 0 <= reading.charge_level <= 6 and 0 <= reading.regen_level <= 15):
+    return message
+  sp.ieloopAvailable = True
+  sp.ieloopChargePercent, sp.ieloopChargeLevel = reading.charge_percent, reading.charge_level
+  sp.ieloopRegen, sp.ieloopRegenLevel = bool(reading.regen), reading.regen_level
+  return message
 
 
 def write_gear(parsed, state, message):

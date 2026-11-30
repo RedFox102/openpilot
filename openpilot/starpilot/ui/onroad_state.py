@@ -246,6 +246,12 @@ class OnroadState:
   gear_shifter: str = ""  # carState.gearShifter name from fresh, valid car state; "" when unknown
   gear_number: int = 0  # engaged gear where the car publishes one; 0 = unknown
   gear_manual: bool = False
+  # Mazda i-ELOOP capacitor from fresh car data; unavailable on cars without it
+  ieloop_available: bool = False
+  ieloop_charge_percent: int = 0
+  ieloop_charge_level: int = 0
+  ieloop_regen: bool = False
+  ieloop_regen_level: int = 0
   slc_offset_schedule: OffsetSchedule | None = None
   speed_display_offset_percent: float = 0.0
 
