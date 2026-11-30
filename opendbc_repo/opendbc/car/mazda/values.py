@@ -69,6 +69,12 @@ class CAR(Platforms):
     [MazdaCarDocs("Mazda 3 2017-18")],
     MazdaCarSpecs(mass=2875 * CV.LB_TO_KG, wheelbase=2.7, steerRatio=14.0)
   )
+  # mazda_2017 plus the 2014-16 Mazda3's own signals (SCBS lidar, i-ELOOP, gear); shared signals decode the same
+  MAZDA_3_2014 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda 3 2014-16")],
+    MAZDA_3.specs,
+    dbc_dict={Bus.pt: 'mazda_2014'},
+  )
   MAZDA_6 = MazdaPlatformConfig(
     [MazdaCarDocs("Mazda 6 2017-20")],
     MazdaCarSpecs(mass=3443 * CV.LB_TO_KG, wheelbase=2.83, steerRatio=15.5)
@@ -81,6 +87,23 @@ class CAR(Platforms):
     [MazdaCarDocs("Mazda CX-5 2022-25")],
     MAZDA_CX5.specs,
   )
+
+
+# Every gen1 Mazda EPS is the same hardware; whether it steers to zero (no speed floor, no lockout) follows its firmware.
+# A donor-EPS swap carries that with it onto any platform, and an older EPS in a 2022 CX-5 body loses it.
+STEER_TO_ZERO_EPS_FW = frozenset({
+  b'K0A1-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-8 2023 (Japan)
+  b'KBST-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-5 2022
+  b'KSD5-3210X-C-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-5 2022
+})
+
+# Platforms that ship the steer-to-zero EPS from the factory: what an unread EPS falls back to.
+STEER_TO_ZERO_PLATFORMS = frozenset({CAR.MAZDA_CX5_2022})
+
+
+def steer_to_zero_eps(candidate, car_fw) -> bool:
+  eps_fw = {fw.fwVersion for fw in car_fw if fw.ecu == CarParams.Ecu.eps and not fw.logging}
+  return not eps_fw.isdisjoint(STEER_TO_ZERO_EPS_FW) if eps_fw else candidate in STEER_TO_ZERO_PLATFORMS
 
 
 class LKAS_LIMITS:

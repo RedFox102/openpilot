@@ -4,7 +4,7 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarInterfaceBase
 from opendbc.car.mazda.carcontroller import CarController
 from opendbc.car.mazda.carstate import CarState
-from opendbc.car.mazda.values import CAR, LKAS_LIMITS
+from opendbc.car.mazda.values import CAR, LKAS_LIMITS, steer_to_zero_eps
 
 
 class CarInterface(CarInterfaceBase):
@@ -18,14 +18,17 @@ class CarInterface(CarInterfaceBase):
     ret.radarUnavailable = True
     ret.deprecated.enableBsm = True
 
-    ret.dashcamOnly = candidate not in (CAR.MAZDA_CX5_2022, CAR.MAZDA_CX9_2021)
+    # Older EPS firmware locks out at low speed, which keeps those platforms dashcam-only. A steer-to-zero EPS
+    # read at startup lifts the lockout and the speed floor on any platform (e.g. a 2022 CX-5 EPS in a 2017 CX-9).
+    steer_to_zero = steer_to_zero_eps(candidate, car_fw)
+    ret.dashcamOnly = candidate not in (CAR.MAZDA_CX5_2022, CAR.MAZDA_CX9_2021) and not steer_to_zero
 
     ret.steerActuatorDelay = 0.1
     ret.steerLimitTimer = 0.8
 
     CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
-    if candidate not in (CAR.MAZDA_CX5_2022,):
+    if not steer_to_zero:
       ret.minSteerSpeed = LKAS_LIMITS.DISABLE_SPEED * CV.KPH_TO_MS
 
     ret.centerToFront = ret.wheelbase * 0.41
