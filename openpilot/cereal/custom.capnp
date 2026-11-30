@@ -222,6 +222,8 @@ struct StarPilotCarState @0xf35cc4560bbf6ec2 {
   feedbackPublication @37 :FeedbackPublication;
   steeringLimitInfo @39 :StarPilotCarControl.SteeringLimitInfo;
   toyotaCruise @38 :ToyotaCruise;
+  gearNumber @40 :UInt8;  # engaged gear for display (1-6); 0 = unknown or not published
+  manualMode @41 :Bool;  # transmission in manual shift mode; carState.gearShifter stays drive
 
   struct ToyotaCruise {
     version @0 :UInt16;

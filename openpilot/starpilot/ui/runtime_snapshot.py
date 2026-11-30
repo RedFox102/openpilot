@@ -751,7 +751,11 @@ class RuntimeSnapshotAdapter:
       drive_mode_source, display_car, cp=cp, drive_frame=after,
       event_ns=int(sm.logMonoTime['starpilotCarState']) if drive_mode_source is not None else 0, now_ns=now_ns,
       native_alert=alert, traffic_active=bool(traffic is not None and traffic.state == 'active'))
+    gear_shifter = str(display_car.gearShifter) if display_car_valid else ""
+    gear_source = drive_mode_source if display_car_valid else None
     onroad = OnroadState(weather_location=weather_location, developer_metrics=developer_metrics, stop_sign_observed_ns=stop_observed_ns,
+                         gear_shifter=gear_shifter, gear_number=int(getattr(gear_source, 'gearNumber', 0)),
+                         gear_manual=bool(getattr(gear_source, 'manualMode', False)),
                          engaged=display_lat_active or display_long_active or longitudinal_overridden, camera_available=started,
                          speed_mps=raw_speed, cruise_kph=cruise, speed_limit=observation,
                          speed_display_offset_percent=self._customization_value.get("speedDisplayOffset", 0.),

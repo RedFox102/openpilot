@@ -219,6 +219,12 @@ export const LayoutWidgetPreview = {
         <text :x="widget.height" :y="widget.height * .55" :font-size="profile === 'large' ? 44 : 24" font-weight="600">70°F</text>
         <text :x="widget.height" :y="widget.height * .88" :font-size="profile === 'large' ? 16 : 8" fill="#c7aef7">Open-Meteo</text>
       </g>
+      <g v-else-if="widget.kind === 'gear'">
+        <rect x="1" y="1" :width="widget.width - 2" :height="widget.height - 2" :rx="widget.height * .2"
+          :fill="palette.cardFill" :stroke="palette.cardBorder" />
+        <text :x="widget.width / 2" :y="widget.height * .8" text-anchor="middle" :font-size="widget.height * .82" font-weight="700"
+          style="filter: drop-shadow(2px 2px 1px #000000aa)">D<tspan :font-size="widget.height * .45" :dy="-widget.height * .27">4</tspan></text>
+      </g>
       <template v-else-if="widget.kind === 'clock'">
         <text :x="widget.width / 2" :y="widget.height / 2" text-anchor="middle" dominant-baseline="middle"
           :font-size="profile === 'large' ? 48 : 21" font-weight="600"

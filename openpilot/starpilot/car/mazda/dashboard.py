@@ -17,7 +17,17 @@ def capable(cp):
 def compose(cp, parsed, state, message, *, car_state_stamp):
   if not capable(cp):
     return message
-  return write_stop_sign(parsed, state, message, car_state_stamp=car_state_stamp)
+  message = write_stop_sign(parsed, state, message, car_state_stamp=car_state_stamp)
+  return write_gear(parsed, state, message)
+
+
+def write_gear(parsed, state, message):
+  """Display-only gear readout; invalid or out-of-range data publishes "unknown" (0, not manual)."""
+  number = getattr(parsed, 'gear_number', 0)
+  valid = bool(state.canValid and not state.canTimeout)
+  message.starpilotCarState.gearNumber = number if valid and type(number) is int and 1 <= number <= 6 else 0
+  message.starpilotCarState.manualMode = valid and bool(getattr(parsed, 'manual_mode', False))
+  return message
 
 
 def write_stop_sign(parsed, state, message, *, car_state_stamp):

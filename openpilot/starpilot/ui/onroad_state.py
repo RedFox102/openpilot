@@ -243,6 +243,9 @@ class OnroadState:
   weather: WeatherReading | None = None
   ford_rear_fog_on: bool = False
   ford_rear_fog_source_ns: int = 0
+  gear_shifter: str = ""  # carState.gearShifter name from fresh, valid car state; "" when unknown
+  gear_number: int = 0  # engaged gear where the car publishes one; 0 = unknown
+  gear_manual: bool = False
   slc_offset_schedule: OffsetSchedule | None = None
   speed_display_offset_percent: float = 0.0
 

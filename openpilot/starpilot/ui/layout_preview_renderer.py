@@ -396,6 +396,8 @@ class _Canvas:
             # remains engaged. Driving scenes always use their unmodified state.
             sample = 'cem_curve' if general and key == 'cem_gauge' else None
             widget_state = sample_state(sample, state.customization) if sample is not None else state
+            if key == "gear":
+              widget_state = replace(widget_state, gear_shifter="drive", gear_number=4)
             if key == "rear_fog":
               from openpilot.starpilot.car.ford.rear_fog import boot_time_ns
               widget_state = replace(widget_state, ford_rear_fog_on=True, ford_rear_fog_source_ns=boot_time_ns())

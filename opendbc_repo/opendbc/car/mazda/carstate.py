@@ -42,6 +42,8 @@ class CarState(CarStateBase):
     self.decel_button = 0
     self.cancel_button = 0
     self.dashboard_stop_sign = None
+    self.gear_number = 0
+    self.manual_mode = False
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -62,6 +64,9 @@ class CarState(CarStateBase):
 
     can_gear = int(cp.vl["GEAR"]["GEAR"])
     ret.gearShifter = self.parse_gear_shifter(self.shifter_values.get(can_gear, None))
+    # Display only: the engaged gear (0 in P/N, 1 in R) and manual mode, where GEAR stays D
+    self.gear_number = int(cp.vl["GEAR"]["MORE_GEAR"])
+    self.manual_mode = cp.vl["GEAR"]["MANUAL_MODE"] == 1
 
     ret.genericToggle = bool(cp.vl["BLINK_INFO"]["HIGH_BEAMS"])
     ret.leftBlindspot = cp.vl["BSM"]["LEFT_BS_STATUS"] != 0
