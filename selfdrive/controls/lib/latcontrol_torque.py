@@ -6,12 +6,14 @@ from cereal import custom, log
 from opendbc.car.honda.values import CAR as HONDA_CAR, HondaFlags
 from opendbc.car.hyundai.values import CAR as HYUNDAI_CAR, HyundaiFlags
 from opendbc.car.lateral import get_friction
+from opendbc.car.mazda.values import CarControllerParams as MazdaCarControllerParams, MazdaFlags
 from opendbc.car.toyota.values import CAR as TOYOTA_CAR
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.pid import PIDController
 from openpilot.selfdrive.controls.lib.drive_helpers import MIN_SPEED
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
+from openpilot.selfdrive.controls.lib.mazda_wheel_stop import WheelStop
 from openpilot.selfdrive.controls.lib.latcontrol_vehicle_tunes import *  # noqa: F403
 from openpilot.selfdrive.controls.lib.latcontrol_vehicle_tunes import (
   KIA_NIRO_EV_CARS,
@@ -84,6 +86,13 @@ class LatControlTorque(LatControl):
     self.torque_from_lateral_accel = CI.torque_from_lateral_accel()
     self.lateral_accel_from_torque = CI.lateral_accel_from_torque()
     self.pid = PIDController([INTERP_SPEEDS, KP_INTERP], KI, rate=1/self.dt)
+    if CP.brand == "mazda" and CP.flags & MazdaFlags.STEER_TO_ZERO_EPS:
+      # The steer-to-zero EPS sticks and slips at a crawl behind its slow slew, and the low-speed gain limit-cycles
+      # on it (zoompilot). A scale on whichever kp table runs, so saved gain tables stay comparable.
+      self.pid.k_p_scale = MazdaCarControllerParams.LOW_SPEED_KP_SCALE_LOOKUP
+    # The same EPS's slow slew carries the wheel past its target at parking speed: steer on where it will stop
+    # (zoompilot; None for every other car)
+    self.wheel_stop = WheelStop.for_car(CP, self.dt)
     self.update_limits()
     self.steering_angle_deadzone_deg = self.torque_params.steeringAngleDeadzoneDeg
     self.request_buffer_len = int(LAT_ACCEL_REQUEST_BUFFER_SECONDS / self.dt)
@@ -248,6 +257,8 @@ class LatControlTorque(LatControl):
       output_torque = 0.0
       self.prev_output_torque = 0.0
       self.gv70_previous_feedforward = None
+      if self.wheel_stop is not None:
+        self.wheel_stop.idle()
       pid_log.active = False
       self._clear_starpilot_lateral_state()
       self.pid.reset()
@@ -599,6 +610,10 @@ class LatControlTorque(LatControl):
       error_rate = 0.0 if self.is_genesis_gv70 and CS.steeringPressed else -measurement_rate
       output_lataccel = self.pid.update(pid_log.error, error_rate=error_rate, speed=CS.vEgo, feedforward=ff,
                                        freeze_integrator=freeze_integrator)
+      if self.wheel_stop is not None:
+        # The proportional gain the error sees here, low-speed factor included
+        effective_kp = self.pid.k_p * (1 + low_speed_factor / max(current_kp, 1e-3))
+        output_lataccel = self.wheel_stop.apply(self, CS, VM, desired_curvature, output_lataccel, kp=effective_kp)
       output_torque = self.torque_from_lateral_accel(output_lataccel, self.torque_params)
       if bolt_2022_2023_tuned_path_active:
         output_torque *= get_bolt_2022_2023_center_output_scale(setpoint, CS.vEgo)

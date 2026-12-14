@@ -68,8 +68,8 @@ class CarSpecificEvents:
     self.gm_low_speed_alert_shown = False
     self.no_steer_warning = False
     self.silent_steer_warning = True
-    # steerFaultTemporary on the steer-to-zero Mazda EPS is the non-delivery latch reporting a
-    # sustained road-speed block. The latch has already zeroed the command, so there is nothing
+    # steerFaultTemporary on the steer-to-zero Mazda EPS is the EPS refusing torque we asked for at
+    # road speed for a second (carstate's refusal alert): it is not steering, so there is nothing
     # for a soft disable to protect: keep the banner, drop the escalation.
     self.mazda_silent_steer_fault = self.CP.brand == "mazda" and bool(self.CP.flags & MazdaFlags.STEER_TO_ZERO_EPS)
     self.rivian = self.CP.brand == "rivian"

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import numpy as np
 from numbers import Number
 
@@ -17,12 +19,17 @@ class PIDController:
 
     self.i_dt = 1.0 / rate
     self.speed = 0.0
+    # Optional (speeds, factors) multiplier on k_p, applied on top of whichever k_p table is installed
+    self.k_p_scale: tuple[Sequence[float], Sequence[float]] | None = None
 
     self.reset()
 
   @property
   def k_p(self):
-    return np.interp(self.speed, self._k_p[0], self._k_p[1])
+    k_p = np.interp(self.speed, self._k_p[0], self._k_p[1])
+    if self.k_p_scale is not None:
+      k_p = k_p * np.interp(self.speed, self.k_p_scale[0], self.k_p_scale[1])
+    return k_p
 
   @property
   def k_i(self):

@@ -1,30 +1,30 @@
 # Per-platform speed-binned torque parameters (from zoompilot). Breakpoints are bin centers in
 # m/s. LAF and friction seed per-bin SVD fits and their +/-sanity bounds, on the platform's own
-# CarParams scale (for Mazda, the 1200-count STEER_MAX). Learned bins persist across boots.
+# CarParams scale (for Mazda, delivered torque on the 1200-count STEER_MAX). Learned bins persist across boots.
 # Increment seed_version when new seeds must invalidate existing caches and restart learning; an
 # omitted version is zero. min_speed is the first bin's lower edge in m/s, 5 when omitted; slower
 # points are not learned. A car without an entry is not speed-binned.
 
 [MAZDA_CX5_2022]
-# zoompilot's CX-5 2022 filtered learned values (2026-10-13) on the 1200-count STEER_MAX, every
-# bin full; the 3.5 m/s crawl bin (2-5 m/s) is fit offline from that car's rlogs.
+# zoompilot's CX-5 2022 table on delivered torque (the carcontroller commands LKAS_EFFECTIVE, eps_model.py),
+# version 4 (zoompilot opendbc 432fd324, 2026-12-12): that car's filtered values pulled 2026-12-05, converted at
+# each center with the EPS map's gain (LAF / gain, friction x gain; 1.41 below 40 km/h, 0.94 from 50); then the seven
+# bins through 28 m/s re-centred on the same car's values learned on those seeds. The 34.5 and 37 m/s bins keep
+# theirs. Version 4 retires caches learned on the old request scale.
 speed_bp    = [3.5, 6.5, 9.5, 12.0, 16.4, 21.0, 28.0, 34.5, 37.0]
-laf_bp      = [1.80, 2.16, 2.37, 1.94, 1.69, 1.80, 1.96, 2.20, 2.31]
-friction_bp = [0.220, 0.206, 0.151, 0.143, 0.140, 0.122, 0.105, 0.095, 0.085]
+laf_bp      = [1.56, 1.58, 1.75, 1.74, 1.94, 1.99, 2.31, 2.31, 2.55]
+friction_bp = [0.212, 0.193, 0.166, 0.154, 0.135, 0.110, 0.092, 0.083, 0.078]
 min_speed = 2.0
-seed_version = 3
+seed_version = 4
 
 [MAZDA_CX9_2021]
-# Learned on a CX-9 with a CX-5 2022 donor EPS; the stock EPS keeps the 45 kph steering floor
-# and receives only the bins above it. Bins from 16.4 m/s up were learned at 800 counts and are
-# converted to the 1200-count STEER_MAX exactly (LAF x 1.5, friction / 1.5).
+# Learned on a CX-9 with a CX-5 2022 donor EPS (zoompilot); version 2 is on delivered torque like the CX-5 2022's
+# version 4 (LAF / gain, friction x gain at each center).
 speed_bp    = [6.5, 9.5, 12.0, 16.4, 21.0, 28.0, 35.0]
-laf_bp      = [2.67, 2.70, 2.56, 2.30, 1.92, 2.58, 2.96]
-friction_bp = [0.161, 0.154, 0.116, 0.109, 0.091, 0.085, 0.072]
-seed_version = 1
+laf_bp      = [1.89, 1.91, 2.03, 2.45, 2.04, 2.74, 3.15]
+friction_bp = [0.227, 0.217, 0.146, 0.102, 0.086, 0.080, 0.068]
+seed_version = 2
 
-# Chassis behind a CX-5 2022 donor EPS. They take the CX-5 2022 table, learned behind that EPS,
-# until one learns its own; the stock EPS on each keeps the steering floor and gets none.
 [MAZDA_CX5]
 substitute = "MAZDA_CX5_2022"
 requires_steer_to_zero = true
