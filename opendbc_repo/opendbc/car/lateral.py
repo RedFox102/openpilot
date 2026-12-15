@@ -66,6 +66,18 @@ def get_tune_scale(CP) -> float:
   return float(getattr(ccp, 'TUNE_SCALE', 1.0))
 
 
+def get_learner_driver_torque_max(CP) -> float | None:
+  """The most |steeringTorque| (the car's own sensor units, smoothed over ~0.2 s) a window may ever reach for
+  torqued to learn from it, or None when the brand declares no LEARNER_DRIVER_TORQUE_MAX. A hand resting on the wheel below the
+  steeringPressed threshold adds torque torqued cannot see, and would be learned as part of the car."""
+  try:
+    ccp = __import__(f'opendbc.car.{CP.brand}.values', fromlist=['CarControllerParams']).CarControllerParams
+  except (ImportError, AttributeError):
+    return None
+  value = getattr(ccp, 'LEARNER_DRIVER_TORQUE_MAX', None)
+  return None if value is None else float(value)
+
+
 @functools.cache
 def get_speed_dep_config():
   """speed_dependent.toml, with each 'substitute' entry resolved to the table it borrows (its own

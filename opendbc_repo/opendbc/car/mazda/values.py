@@ -46,6 +46,10 @@ class CarControllerParams:
   # latAccelFactor x TUNE_SCALE, friction and NN torque / TUNE_SCALE.
   TUNE_STEER_MAX = 800
   TUNE_SCALE = STEER_MAX / (TUNE_STEER_MAX * small_signal_gain(100.))
+  # torqued learns only from windows whose |STEER_TORQUE_SENSOR|, smoothed over ~0.2 s, never exceeds this. Hands resting on
+  # the wheel read 8-15 counts, under steeringPressed's 15, and a resting hand's steady push was being learned as
+  # the car's own latAccelOffset (one drive learned -0.12 m/s2 from a right hand). steeringPressed is unchanged.
+  LEARNER_DRIVER_TORQUE_MAX = 5
   # A scale on the torque controller's kp: at a crawl this wheel sticks until ~450 counts and then slips, and the
   # EPS's slew takes 0.5-1 s to back off, so upstream's gain limit-cycles. Below 2 m/s it gives gain back.
   LOW_SPEED_KP_SCALE_LOOKUP = ([2., 3., 7.5], [0.6, 0.4, 1.])  # m/s, factor

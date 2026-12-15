@@ -6,9 +6,10 @@ from collections import deque, defaultdict
 
 import cereal.messaging as messaging
 from cereal import car, log
+from opendbc.car.lateral import get_learner_driver_torque_max
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.common.params import Params
-from openpilot.common.realtime import config_realtime_process, DT_MDL
+from openpilot.common.realtime import config_realtime_process, DT_CTRL, DT_MDL
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.locationd.helpers import PointBuckets, ParameterEstimator, PoseCalibrator, Pose
@@ -36,7 +37,8 @@ STEER_BUCKET_BOUNDS = [(-0.5, -0.3), (-0.3, -0.2), (-0.2, -0.1), (-0.1, 0), (0, 
 MIN_BUCKET_POINTS = np.array([100, 300, 500, 500, 500, 500, 300, 100])
 MIN_ENGAGE_BUFFER = 2  # secs
 
-VERSION = 1  # bump this to invalidate old parameter caches
+VERSION = 2  # bump this to invalidate old parameter caches
+# 2: Mazda's learner excludes hands-on windows; caches learned with a resting hand in them are dropped
 ALLOWED_CARS = ['toyota', 'hyundai', 'rivian', 'honda']
 
 
@@ -84,6 +86,9 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
       self.offline_latAccelFactor = CP.lateralTuning.torque.latAccelFactor
 
     self.calibrator = PoseCalibrator()
+    # None: every window counts, as upstream. Otherwise the brand's limit on |steeringTorque| smoothed over ~0.2 s
+    # (carState rate), which a window may never exceed: a bump's one-sample jolt passes, a resting hand does not.
+    self.driver_torque_max = get_learner_driver_torque_max(CP)
 
     self.reset()
 
@@ -143,6 +148,11 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
     self.resets += 1.0
     self.decay = MIN_FILTER_DECAY
     self.raw_points = defaultdict(lambda: deque(maxlen=self.hist_len))
+    # raw_points keeps hist_len samples, 1 s of 100 Hz carState: the hands-on gate keeps its own history so it covers
+    # the whole engage window (MIN_ENGAGE_BUFFER before the point, plus the lag after it)
+    self.driver_torque_filter = FirstOrderFilter(0., 0.1, DT_CTRL)
+    self.driver_torque_t: deque[float] = deque(maxlen=int((MIN_ENGAGE_BUFFER + 1.5) / DT_CTRL))
+    self.driver_torque: deque[float] = deque(maxlen=self.driver_torque_t.maxlen)
     self.filtered_points = TorqueBuckets(x_bounds=STEER_BUCKET_BOUNDS,
                                          min_points=self.min_bucket_points,
                                          min_points_total=self.min_points_total,
@@ -182,6 +192,8 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
       # TODO: check if high aEgo affects resulting lateral accel
       self.raw_points["vego"].append(msg.vEgo)
       self.raw_points["steer_override"].append(msg.steeringPressed)
+      self.driver_torque_t.append(t + self.lag)
+      self.driver_torque.append(self.driver_torque_filter.update(abs(msg.steeringTorque)))
     elif which == "liveCalibration":
       self.calibrator.feed_live_calib(msg)
     elif which == "liveDelay":
@@ -200,10 +212,15 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
                                self.raw_points['carControl_t'], self.raw_points['lat_active']).astype(bool)
         steer_override = np.interp(np.arange(t - MIN_ENGAGE_BUFFER, t + self.lag, DT_MDL),
                                    self.raw_points['carState_t'], self.raw_points['steer_override']).astype(bool)
+        # A hand resting on the wheel under the steeringPressed threshold still steers: drop the whole window
+        hands_off = True
+        if self.driver_torque_max is not None:
+          window = (np.asarray(self.driver_torque_t) >= t - MIN_ENGAGE_BUFFER) & (np.asarray(self.driver_torque_t) <= t + self.lag)
+          hands_off = bool(window.any() and np.max(np.asarray(self.driver_torque)[window]) <= self.driver_torque_max)
         vego = np.interp(t, self.raw_points['carState_t'], self.raw_points['vego'])
         steer = np.interp(t, self.raw_points['carOutput_t'], self.raw_points['steer_torque']).item()
         lateral_acc = (vego * yaw_rate) - (np.sin(roll) * ACCELERATION_DUE_TO_GRAVITY).item()
-        if all(lat_active) and not any(steer_override) and (vego > MIN_VEL) and (abs(steer) > STEER_MIN_THRESHOLD):
+        if all(lat_active) and not any(steer_override) and hands_off and (vego > MIN_VEL) and (abs(steer) > STEER_MIN_THRESHOLD):
           if abs(lateral_acc) <= LAT_ACC_THRESHOLD:
             self.filtered_points.add_point(steer, lateral_acc)
 
@@ -211,7 +228,8 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
             self.all_torque_points.append([steer, lateral_acc])
 
         # the speed bins take every speed, so their low bins learn below MIN_VEL
-        if all(lat_active) and not any(steer_override) and (abs(steer) > STEER_MIN_THRESHOLD) and (abs(lateral_acc) <= LAT_ACC_THRESHOLD):
+        if all(lat_active) and not any(steer_override) and hands_off and (abs(steer) > STEER_MIN_THRESHOLD) and \
+           (abs(lateral_acc) <= LAT_ACC_THRESHOLD):
           self.add_speed_bin_point(steer, lateral_acc, vego)
 
   def get_msg(self, valid=True, with_points=False):
